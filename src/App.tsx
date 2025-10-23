@@ -26,11 +26,11 @@ function App() {
     setContextData(data || {});
   };
 
-  const handleReset = () => {
-    setMindMapData(null);
-    setContextData(null);
-    setSelectedNode(null);
-  };
+  // const handleReset = () => {
+  //   setMindMapData(null);
+  //   setContextData(null);
+  //   setSelectedNode(null);
+  // };
 
   return (
     <main className="flex flex-col h-screen overflow-hidden">
@@ -56,12 +56,6 @@ function App() {
               <div className="p-4 overflow-auto h-full flex flex-col">
                 <div className="flex justify-between items-center mb-4 flex-shrink-0">
                   <h2 className="text-xl font-semibold">Mind Map</h2>
-                  <button
-                    onClick={handleReset}
-                    className="px-3 py-1 text-sm bg-slate-200 hover:bg-slate-300 rounded"
-                  >
-                    Upload New Files
-                  </button>
                 </div>
                 <div className="border rounded-lg p-4 bg-slate-50 overflow-auto flex-grow">
                   <MindMapTree
