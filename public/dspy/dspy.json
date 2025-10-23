@@ -1,0 +1,1559 @@
+{
+  "title": "DSPy: Declarative Self-improving Language Model Programming",
+  "description": "DSPy is a framework for building self-improving language model programs. It uses declarative signatures to define program structure, a language model abstraction layer for model interaction, and a compiler/optimizer to improve performance through techniques like teleprompting and bootstrapping. It also integrates with Retrieval-Augmented Generation (RAG) to enhance responses with external knowledge.",
+  "id": "735af50d-143c-4702-a873-06f0080f8c3f",
+  "metadata": {},
+  "children": [
+    {
+      "title": "Core Architecture",
+      "description": "This sub-component encompasses the core modules and layers that define the structure and functionality of DSPy. It includes the Program Definition & Signature Layer for declarative program specification, the Language Model Abstraction Layer for model-agnostic interaction, the DSPy Compiler & Optimizer for automated program improvement, and the Retrieval-Augmented Generation (RAG) Integration Layer for incorporating external knowledge. Key Concepts, Methods, and Terminology include: Declarative signatures, Language Models (LMs), Teleprompters, Optimizers, Retrieval-Augmented Generation (RAG), JSONAdapter, ChatAdapter, BaseLM, dspy.Embedder, dspy.PythonInterpreter.",
+      "id": "5b2c52b2-9346-4835-96e2-c139ee310fe2",
+      "metadata": {},
+      "children": [
+        {
+          "title": "Program Definition & Signature Layer",
+          "description": "This layer receives declarative program specifications, validates them against DSPy's schema, and transforms them into a structured internal representation of the program's architecture, including data types and constraints. It abstracts low-level prompt engineering via declarative signatures. Its output is a structured program blueprint.",
+          "id": "1387fb6e-bf38-4f01-b33f-ad38846156e8",
+          "metadata": {},
+          "children": [
+            {
+              "title": "Signature Definition & Parsing",
+              "description": "Receives raw signature definitions (Python classes, strings, dictionaries). Parses these definitions, extracts input/output fields, data types, and instructions; validates against DSPy's schema using the Pydantic library to ensure data integrity. Outputs a structured `Signature` object encapsulating the program's input/output schema.",
+              "id": "aaaa577c-badc-4b8c-b44c-e7bea605853f",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Signature Receiver & Router",
+                  "description": "Receives raw signature definitions (Python classes inheriting from `dspy.Signature`, strings like `\"input -> output\"`, or dictionaries specifying fields) from external sources or sibling components. It inspects the input type and routes it to the appropriate parser.",
+                  "id": "68190e3b-6df3-4044-99a2-13408e5a832c",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Input Type Inspector",
+                      "description": "Receives raw signature definitions (Python classes inheriting from `dspy.Signature`, strings like \"input -> output\", or dictionaries specifying fields) from external sources or sibling components. It examines the type of the received input to determine the appropriate parsing strategy and validates that the input is one of the expected types. Outputs the raw signature definition along with a flag indicating its type; next \u2192 Parser Router.",
+                      "id": "a1414664-51bb-4d6d-9b4d-4611061dbd09",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Type Classifier",
+                          "description": "Receives raw signature definitions (Python classes, strings, or dictionaries). Examines the input's type using introspection (`type()`, `isinstance()`) and assigns a type label (e.g., \"class\", \"string\", \"dict\"). Outputs the raw signature definition along with its identified type label; next \u2192 Type Validator",
+                          "id": "1768ac63-1875-4c68-9dc5-08d8bb299109",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Type Validator",
+                          "description": "Receives the raw signature definition and its type label from the Type Classifier. Validates the identified type label against a predefined whitelist of accepted types (e.g., `[\"class\", \"string\", \"dict\"]`). Outputs a validation status (True/False) and an error message if the type is invalid; next \u2192 Signature Packaging",
+                          "id": "a2123ff1-3b93-4929-b1ed-b1e178180eec",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Signature Packaging",
+                          "description": "Receives the raw signature definition, its type label, and the validation status from the Type Validator. If validation is True, creates a tuple/dictionary containing the raw signature definition and its type label. If validation is False, propagates the error message. Outputs the packaged signature information (e.g., `(signature_definition, \"class\")`) or an error message; next \u2192 Parser Router",
+                          "id": "cd8b765b-c404-4598-9abf-ad0d5fc25c2b",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Parser Router",
+                      "description": "Receives the raw signature definition and type flag from the Input Type Inspector. Based on the identified type, it uses conditional logic or a dispatch table to direct the input to the corresponding specialized parser. Outputs the raw signature definition, routed to the designated parser; next \u2192 Signature Parsers.",
+                      "id": "17c1e57e-b189-42e1-840a-ddcc71b59ce5",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Type-Based Dispatch Logic",
+                          "description": "Receives the raw signature definition (Python class, string, or dictionary) and a type flag (enum or string) from the Input Type Inspector. It uses conditional logic (e.g., if/else statements) or a dispatch table (dictionary) to determine which specialized parser is appropriate for the given signature type. This component does not modify the signature definition itself but determines its destination based on the type flag.",
+                          "id": "6840b924-9d3f-4394-bd0e-4a52a138bb1e",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Parser Invocation",
+                          "description": "Responsible for invoking the designated specialized parser (e.g., Class Parser, String Parser, Dictionary Parser) with the raw signature definition. It acts as an intermediary, taking the raw signature definition determined by the Dispatch Logic and passing it directly to the selected parser component.",
+                          "id": "18285261-15bb-42fe-9118-7ad3ac0d5236",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Signature Parsers",
+                      "description": "Represents the collective functionality of specialized parsers (Class Parser, String Parser, Dictionary Parser). Receives the raw signature definition from the Parser Router. Each parser handles its specific input type (class introspection, string parsing, dictionary processing), extracting input fields, output fields, and instructions into a standardized dictionary format. Outputs a dictionary containing the extracted signature information; next \u2192 Parent (Signature Definition & Parsing).",
+                      "id": "d1b1e6b1-9d4a-4777-b5d0-75157f3df6e8",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Class Parser",
+                          "description": "Receives raw signature definitions provided as Python classes. It uses introspection to examine the class structure, extracting input fields (`dspy.InputField`), output fields (`dspy.OutputField`), and any associated instructions defined within the class attributes or methods. It validates the class against expected signature patterns. The output is a dictionary containing the extracted signature information (field names, types, instructions) in a standardized format.",
+                          "id": "ceff99cd-a98b-49c6-9d9b-a799a61fedf7",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "String Parser",
+                          "description": "Handles signature definitions provided as simple strings (e.g., `\"input -> output\"`). It parses the string based on a defined syntax to identify and separate the input and output field names. The output is a dictionary representation of the signature, containing the identified input and output field names, standardized for further processing.",
+                          "id": "cad93727-10f0-48a2-8cb7-e425a93b91ed",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Dictionary Parser",
+                          "description": "Processes signature definitions provided directly as dictionaries. It validates the dictionary structure against a predefined schema to ensure all required keys (e.g., input fields, output fields, instructions) are present and correctly formatted. It extracts this information directly from the dictionary. The output is the same dictionary, validated and confirmed to be in the standardized format.",
+                          "id": "41c1f8ed-7200-4276-abe0-9c6447ada767",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Signature Parsers",
+                  "description": "This component represents the collective functionality of specialized parsers. The Class Parser introspects Python classes to extract fields, types, and instructions from annotations/docstrings. The String Parser parses string formats into a field dictionary. The Dictionary Parser processes direct dictionary inputs. All parsers validate extracted information against DSPy's schema using the Pydantic library to ensure data integrity. They output a standardized dictionary representation of the signature.",
+                  "id": "c51d499e-c652-40b9-a806-3f96cf0b5311",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Class Parser",
+                      "description": "Receives Python classes; introspects classes using Python's reflection capabilities (`inspect` module) to extract input and output fields, their data types, and instructions from type annotations and docstrings; validates the extracted information against DSPy's schema using the Pydantic library to ensure data integrity; outputs a standardized dictionary representation of the signature, containing field names, types, and instructions; next \u2192 Parent (specifically, the Signature Object Constructor & Validator sibling).",
+                      "id": "66c116d1-665e-4c95-80c2-eb3eb794ba3a",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Class Inspector",
+                          "description": "Receives a Python class and uses the `inspect` module to analyze its attributes, type annotations, and docstrings. It extracts raw, unstructured data about potential fields, types, and instructions. The output is a collection of raw data that is passed to the Data Type Resolver.",
+                          "id": "800518aa-33b0-4c65-89cf-9685ac95823f",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Data Type Resolver",
+                          "description": "Receives raw data from the Class Inspector and converts Python type annotations and complex type hints from the `typing` module into DSPy-compatible data types. Its primary concern is to translate Python's type system into a format that DSPy can understand, outputting field definitions with explicitly resolved DSPy data types.",
+                          "id": "6e10200b-1a41-4e11-aa3e-6b236b6b6cca",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Signature Validator",
+                          "description": "Receives field definitions with resolved data types from the Data Type Resolver and validates these definitions against DSPy's signature schema using the Pydantic library. This ensures conformity to constraints and formats, with the goal of producing a standardized dictionary representation of the signature containing field names, DSPy data types, and instructions; this dictionary is then passed to the Signature Object Constructor & Validator.",
+                          "id": "9a175388-63ab-4fa1-8901-9f284515141e",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "String Parser",
+                      "description": "Receives signature definitions in string format; parses these strings using regular expressions to identify and extract field names and types based on a predefined syntax; validates the extracted information against DSPy's schema using the Pydantic library to ensure data integrity; outputs a standardized dictionary representation of the signature, containing field names and types; next \u2192 Parent (specifically, the Signature Object Constructor & Validator sibling).",
+                      "id": "6901bf7c-4657-4019-b5a3-7b70de3c1954",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Regular Expression Engine",
+                          "description": "Receives the signature definition as a raw string; uses predefined regular expressions to identify and extract field names, types, and instructions based on a specific syntax, outputting a set of matched strings representing the different parts of the signature; next \u2192 Data Validation Module",
+                          "id": "843dfac7-b580-423e-b656-dd91e3c2fa62",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Data Validation Module",
+                          "description": "Receives the extracted field names and types from the Regular Expression Engine; validates the extracted information against DSPy's schema using the Pydantic library to ensure data integrity, checking for valid DSPy types and naming conventions, outputting a validated set of field names and types; next \u2192 Dictionary Constructor",
+                          "id": "a77da785-f6b8-4d06-a515-973867ccad13",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Dictionary Constructor",
+                          "description": "Receives the validated field names and types from the Data Validation Module; constructs a standardized dictionary representation of the signature, containing field names and types, outputting this dictionary; next \u2192 Parent (specifically, the Signature Object Constructor & Validator sibling)",
+                          "id": "840b36e5-fd50-491b-b11c-91db4c8a5b3f",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Dictionary Parser",
+                      "description": "Receives signature definitions directly as Python dictionaries; processes these dictionaries, extracting field names, types, and instructions directly from the dictionary keys and values; validates the extracted information against DSPy's schema using the Pydantic library to ensure data integrity; outputs a standardized dictionary representation of the signature, containing field names, types, and instructions; next \u2192 Parent (specifically, the Signature Object Constructor & Validator sibling).",
+                      "id": "f60bdab4-d57a-47e3-8482-c482ac891e1b",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Dictionary Extractor",
+                          "description": "Receives the raw Python dictionary containing the signature definition. It iterates through the dictionary, extracting keys as field names and values as type and instruction specifications, performing initial parsing to separate type information from instructions. It outputs extracted field names, types, and instructions structured as Python dictionaries.",
+                          "id": "5da374c5-3565-4f6d-badb-40295b7ab0c5",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Schema Validator",
+                          "description": "Receives extracted field names, types, and instructions from the Dictionary Extractor. It uses the Pydantic library to validate this information against a predefined schema for signature fields, ensuring conformity to DSPy requirements. It outputs a validated set of field names, types, and instructions, or a validation error.",
+                          "id": "05f735d8-ef34-400e-9094-6dbe4304326d",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Standardized Output Formatter",
+                          "description": "Receives the validated field names, types, and instructions from the Schema Validator. It formats this information into a standardized dictionary representation, including clear identification of field names, data types, and instructions/descriptions, ready for consumption by other DSPy components. It outputs a Python dictionary representing the standardized signature.",
+                          "id": "643f5ebd-b19b-4ff0-bf48-d428a1de0275",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Signature Object Constructor & Validator",
+                  "description": "Receives the standardized dictionary representation from the Parsers. It constructs the final `dspy.Signature` object, populating it with extracted data. It performs a final validation of the constructed object against DSPy's internal schema to ensure completeness and correctness. It outputs a fully validated `dspy.Signature` object.",
+                  "id": "7e61e5bf-74f5-41d5-b049-bbc0d9a1eca8",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Data Extractor & Type Converter",
+                      "description": "Receives the standardized dictionary representation of the signature. It extracts elements and converts data types into appropriate Python types or Pydantic models. The output is a set of Python objects representing the signature's fields and instructions. This component serves as the initial data ingestion and preparation step.",
+                      "id": "baf4287d-81cd-4f98-bfb5-c812e599abd7",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Field Extractor",
+                          "description": "Identifies and extracts input and output field definitions from the raw signature dictionary, based on keys or conventions, producing dictionaries for each field with attributes like name, type, and description.",
+                          "id": "5db0f31a-dc5a-4b19-989a-879397e2db0d",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Type Converter",
+                          "description": "Receives field definition dictionaries from the Field Extractor and converts string representations of data types into appropriate Python types or Pydantic models, validating against JSON schema for integrity, outputting structured Python objects representing fields.",
+                          "id": "60273a39-969f-4876-a302-6e26c0da5ee2",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Instruction Parser",
+                          "description": "Extracts and parses instruction elements from the raw signature dictionary, applying basic cleaning or formatting, outputting a string containing the parsed instructions.",
+                          "id": "f3680e3c-1e02-4cab-a438-80ae3a49a254",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Schema Validator",
+                      "description": "Receives the extracted and converted data. It validates this data against DSPy's internal schema for signatures, ensuring completeness and correctness using the Pydantic library. The output is a validation report or error messages. This component is critical for enforcing data integrity according to DSPy's standards.",
+                      "id": "c5e4c812-1de7-4594-a12d-cd88a50b5b4e",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Schema Definition Loader",
+                          "description": "Responsible for loading and maintaining the internal schema definition, which is defined using the Pydantic library and specifies expected fields, types, and constraints. It receives the schema definition from a configuration source (file or codebase location), parses it, and makes it available for validation.",
+                          "id": "4ab7d455-90b0-4b53-a07c-087ad629b23b",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Validation Engine",
+                          "description": "Performs the actual validation of incoming extracted and converted data against the schema provided by the Schema Definition Loader. It receives the data (as a dictionary) and the schema, uses Pydantic's capabilities to check conformance, and generates a validation report (success or detailed error messages) based on the outcome.",
+                          "id": "fb49b7cd-4490-4179-ab91-74a04704e240",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Signature Object Constructor",
+                      "description": "Receives the validated data. If validation is successful, it constructs the final `dspy.Signature` object, populating it with the validated fields, types, and instructions. The output is a fully constructed `dspy.Signature` object. This component is the final step, producing the usable signature artifact.",
+                      "id": "bf4aa4d6-1e3c-4527-af38-241ac061ed89",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Data Ingestion and Mapping",
+                          "description": "Receives a validated dictionary containing field names, types, and instructions from the validation stage. It maps these entries to the attributes of a new `dspy.Signature` object, instantiating `dspy.InputField` and `dspy.OutputField` objects based on the validated type information. Outputs a partially populated `dspy.Signature` object with its attributes mapped to the validated data.",
+                          "id": "698fce87-e985-4a7a-8e5e-49cf4d61345a",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Signature Finalization",
+                          "description": "Receives the partially populated `dspy.Signature` object. It performs final adjustments and configurations to ensure the signature is ready for use, which may include setting default values or applying constraints. Outputs a fully constructed and finalized `dspy.Signature` object, ready for use in DSPy modules.",
+                          "id": "fbd4c7b8-b4d5-4b3e-9e94-b25ef04e618a",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Signature Manipulation & Immutability",
+              "description": "Receives existing `Signature` objects and modification requests (e.g., adding new fields, updating instructions). Creates a *new* `Signature` instance reflecting the requested changes, ensuring immutability to prevent unintended side effects. Outputs a new `Signature` object.",
+              "id": "dd52ce7b-0eb5-4fb5-a133-aef9ed561849",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Signature Factory",
+                  "description": "Receives the original `Signature` object and modification requests. Validates modification requests against the existing schema and DSPy's type system, parsing the requests and preparing data for cloning and modification. Outputs the original `Signature` and validated modification data.",
+                  "id": "065184e0-d916-4667-8821-3901063706d0",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Modification Request Validator",
+                      "description": "Receives the original `Signature` object and modification requests (structured as a dictionary or custom object) detailing proposed changes (e.g., adding fields, changing descriptions). Validates the structural soundness of the requests (e.g., valid names) and checks compatibility with DSPy's type system (e.g., valid field types). Outputs the original `Signature` object and a validated representation of the modification requests.",
+                      "id": "910ed239-6a2f-4fbe-813f-180ce85f0dd7",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Structural Validator",
+                          "description": "Receives the raw modification request (dictionary/object) from the parent; validates its structure against a predefined schema (e.g., JSON Schema), checking for valid field names and required elements; outputs a structurally valid request or an error. Uses a schema to perform validation.",
+                          "id": "c3e74dfd-67a5-4833-9f6e-fe85d5eae02e",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Type Compatibility Checker",
+                          "description": "Receives the structurally valid modification request and the original Signature object; checks if proposed types are valid DSPy types and compatible with existing Signature fields/methods, identifying conflicts; outputs a type-compatible request or an error. Uses Type Hinting. Uses Data Validation.",
+                          "id": "70b32130-9e50-4290-b387-442f47a0e732",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Modification Request Parser",
+                          "description": "Receives the type-compatible modification request; parses it into a standardized internal representation (e.g., a list of operations with data) consumable by the parent for application; outputs the original Signature object and the validated, parsed modification requests. Uses Data Validation.",
+                          "id": "87576a53-2596-4cc8-ba4a-5365d5acd623",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Modification Request Parser",
+                      "description": "Receives the original `Signature` object and validated modification requests from the Validator. Parses the validated requests, extracting specific details like field names, types, and descriptions, and organizes this information into a structured format suitable for application. Outputs the original `Signature` object and the structured representation of the modifications.",
+                      "id": "866daf97-7a22-4d6d-bb77-d8c45f3f8f85",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Request Analyzer",
+                          "description": "Receives the original `Signature` object (type `Signature`) and validated modification requests (structure unspecified) from the Validator sibling. It analyzes the type of modification requested (e.g., add, modify, delete field) and extracts specific details like field name, type, and description by inspecting the request structure and potentially using Signature Reflection on the original Signature. It outputs these extracted details.",
+                          "id": "0abd91f1-86af-47cb-8686-fbd577f2dd79",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Modification Data Structurer",
+                          "description": "Receives extracted details (field name, type, description) from the Request Analyzer. It performs Data Structure Transformation, organizing these details into a structured format (e.g., a dictionary or custom object, structure unspecified) that represents the modifications to be applied. This structured format is designed to be directly consumable by the parent's application logic. It outputs this structured representation of modifications along with the original `Signature` object.",
+                          "id": "b08c50cb-cae2-43c1-83cb-c7e81b1833d2",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Data Preparation Module",
+                      "description": "Receives the original `Signature` object and the structured modifications from the Parser. Organizes and prepares the original `Signature` object and the modification data into the final format required by the component responsible for cloning and applying the changes. Outputs the original `Signature` object and the prepared modification data.",
+                      "id": "5464cf97-7da6-4de2-bad2-1abbb6f1573d",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Signature Organizer",
+                          "description": "Receives the original `Signature` object as input data. It parses the Signature to extract relevant metadata such as input/output fields, types, and descriptions (processing). It outputs a dictionary-like structure containing this structured representation of the Signature's existing state (output data). This component focuses on processing the original Signature's structure.",
+                          "id": "6196c613-ca31-4a4d-97ca-5715937fa099",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Modification Data Assembler",
+                          "description": "Receives the validated modification data from the Parser sibling as input data, which includes details about field additions, deletions, or modifications. It transforms and assembles this data into a structured format compatible with the Signature Organizer's output (processing). It outputs a dictionary-like structure representing the changes to be applied (output data). This component focuses on processing the modification data.",
+                          "id": "81425c64-b9ed-43a1-b4e8-4e091f803555",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Signature Cloning & Modification Engine",
+                  "description": "Takes the original `Signature` object and validated modification data from the Signature Factory. Creates a deep copy of the original `Signature` using `deepcopy` to ensure immutability. Applies the requested modifications to the cloned `Signature`, maintaining structural integrity. Outputs the modified `Signature` object.",
+                  "id": "12ea1917-01c3-45a1-b81e-c3abdbabd97f",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Signature Cloner",
+                      "description": "Responsible for receiving the original `Signature` object and creating a completely independent deep copy using Python's `deepcopy` function, ensuring no shared references with the original; output is a new `Signature` object that is a replica of the original; next \u2192 Modification Applier",
+                      "id": "f0acda22-7d8a-48f8-9a4c-6a06219c88a5",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Signature Receiver",
+                          "description": "Receives the original `Signature` object from the parent 'Signature Cloning & Modification Engine'. Performs a basic type check to ensure the input is a `Signature` instance. Outputs the original `Signature` object for processing; next \u2192 Deep Copy Executor",
+                          "id": "6ff7a054-2b11-4251-9ac0-be43577cc828",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Deep Copy Executor",
+                          "description": "Receives the original `Signature` object from the Signature Receiver. Utilizes Python's `deepcopy` function to create a new, independent `Signature` object by recursively copying all nested objects. Outputs the newly created, deep-copied `Signature` object; next \u2192 Modification Applier",
+                          "id": "a07a554a-5d0d-46c2-b050-2d25d453fcd6",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Modification Applier",
+                      "description": "Responsible for receiving the cloned `Signature` object from the Signature Cloner and the validated modification instructions (e.g., add field, update description); it applies these changes iteratively to the cloned `Signature`; output is the modified `Signature` object; next \u2192 Parent",
+                      "id": "83adc15d-ab18-4b18-913e-336fc513c7f8",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Modification Router",
+                          "description": "Receives the cloned `dspy.Signature` object and a list of validated modification instructions (data structures specifying type and data). It analyzes each instruction and directs it to the appropriate handler.",
+                          "id": "8b8460eb-44ab-48e9-aa15-732940220c2e",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Modification Handlers",
+                          "description": "A set of specialized components responsible for applying specific types of modifications directly to the `dspy.Signature` object in place. This includes adding new input/output fields, modifying field or signature descriptions, or changing field data types. These handlers collectively perform the core transformation logic based on the instructions.",
+                          "id": "8589085b-bf8e-447e-9cad-217b5824fc52",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Signature Validator",
+                          "description": "After all modifications are applied, this component validates the modified `dspy.Signature` object against expected structure and constraints, checking for issues like duplicate names or incompatible types. It ensures the integrity and correctness of the final signature.",
+                          "id": "3d91fb8b-3c74-4709-9bc2-6cbf369b2441",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Signature Validation & Finalization",
+                  "description": "Receives the modified `Signature` object from the Cloning & Modification Engine. Performs a final validation against DSPy's schema rules and constraints. Finalizes the validated `Signature` object, making it ready for use. Outputs the new, validated `Signature` object.",
+                  "id": "6694e79f-ca0b-4596-933e-7c9846336cb5",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Schema Validator",
+                      "description": "Receives the modified `Signature` object (a Pydantic `BaseModel`) containing input/output fields, types, descriptions, and instructions from the parent. Validates the object against predefined DSPy rules (e.g., valid Python identifiers, supported data types, instruction formatting) using Pydantic. Outputs either a validated `Signature` object or a list of validation errors. This component ensures the structural and type correctness of the modified signature.",
+                      "id": "fd68b239-0382-48b0-b698-f5a65c8faf52",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Signature Structure Validator",
+                          "description": "Receives the modified `Signature` object (a Pydantic `BaseModel`). Validates the overall structure, inheritance from `dspy.Signature`, required attributes, valid Python identifiers for field names, and correct type hint annotations. Outputs a preliminary validation status (pass/fail) and a structured representation of the `Signature` object's fields; next \u2192 Field Type & Constraint Verifier",
+                          "id": "72189824-a8d6-4386-a4f0-09db9dc56b76",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Field Type & Constraint Verifier",
+                          "description": "Receives the structured representation of the `Signature` object's fields from the Signature Structure Validator. Iterates through fields, verifying supported DSPy data types (`str`, `int`, `float`, `Image`, etc.) and validating additional constraints (descriptions, prefixes) potentially leveraging JSON Schema. Outputs a detailed validation report for each field; next \u2192 Instruction Format Checker",
+                          "id": "505bd261-dce9-41f2-b273-17287a94b8f8",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Instruction Format Checker",
+                          "description": "Receives the instruction string from the `Signature` object. Validates adherence to DSPy's formatting guidelines, checking syntax, clarity, and alignment with defined input/output fields. Outputs a validation status (pass/fail) for the instruction string and specific error messages if issues are found; next \u2192 Aggregated Output (to Parent)",
+                          "id": "8071039c-08cc-48cb-9cb0-e1ebe5f98b9e",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Finalizer",
+                      "description": "Receives the validated `Signature` object from the Schema Validator. If validation errors were reported, it rejects the signature and signals an error. Otherwise, it performs necessary finalization steps, such as setting default field values or applying optimizations. It then marks the `Signature` object as \"finalized,\" indicating it is ready for consumption. This component ensures the signature is complete and prepared for use.",
+                      "id": "0321828a-d1f3-4949-95e0-d58068b617f1",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Signature Integrity Checker",
+                          "description": "Receives the validated `Signature` object and validation results. It analyzes the validation results; if errors are present, it rejects the signature and halts the process. If no errors, it passes the valid `Signature` object forward. This component ensures that only structurally and type-correct signatures proceed.",
+                          "id": "d31dcf9b-416f-4f1f-a0fa-81059e90e61f",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Signature Completer & Optimizer",
+                          "description": "Receives the valid `Signature` object from the Signature Integrity Checker. It performs finalization steps, including setting default field values for any missing optional fields and applying optimizations based on predefined rules or configurations. This component ensures the signature is complete and potentially optimized for downstream use.",
+                          "id": "4fe42267-fbe3-414b-9406-2fbcac1261f0",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Finalization Marker",
+                          "description": "Receives the completed and optimized `Signature` object from the Signature Completer & Optimizer. It marks the `Signature` object as \"finalized\" by setting an internal flag or attribute. This state change indicates that the signature is immutable and ready for consumption by other parts of the DSPy framework.",
+                          "id": "1832ee30-7aa2-482e-b5eb-3a955a284594",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Dynamic Signature Construction",
+              "description": "Receives input and output models (representing data structures or types). Constructs a program `Signature` object based on the provided models. Outputs a dynamically constructed `Signature` object.",
+              "id": "bd6d04f4-7e52-4de2-b9aa-326002473af3",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Model Introspection & Field Extraction",
+                  "description": "Receives input and output models (e.g., Pydantic models). Introspects these models to extract information about their fields, including names, data types, and descriptions, potentially using type annotations or docstrings. Outputs a structured representation of the model fields.",
+                  "id": "1d7c89d6-116d-4568-86a4-642c2aec1d5f",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Model Analyzer",
+                      "description": "Receives input and output models (Python classes/data structures). Uses Python's `inspect` module and type hinting to gather information about fields and validates input types. Outputs an intermediate representation of the model's structure (field names, types, documentation).",
+                      "id": "814d7944-d297-4102-af3f-1246f8321edc",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Inspection Engine",
+                          "description": "Receives Python classes or data structures as input. It leverages Python's built-in `inspect` module (specifically functions like `inspect.getmembers` and `inspect.signature`) to dynamically analyze the structure of the provided Python objects, extracting details about their members and their associated metadata, including field names, types, and docstrings. Outputs a dictionary-like structure containing the extracted metadata.",
+                          "id": "c862f50a-9649-400d-836a-53dafa8473fe",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Type Resolver",
+                          "description": "Receives the raw metadata from the Inspection Engine. It resolves type hints, including forward references and complex type annotations, to determine the concrete data types of each field, using the `typing` module (specifically functions like `typing.get_type_hints` and `typing.ForwardRef`) to handle generic types and type unions. Outputs a refined dictionary-like structure where all type hints are resolved to their concrete types.",
+                          "id": "4a6c9020-0254-461a-8d3c-a43dbca13a77",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Schema Translator",
+                          "description": "Receives the refined metadata from the Type Resolver. It transforms the Python-specific type information into an intermediate representation suitable for downstream processing. This representation includes field names, data types (represented as strings or enums), descriptions (extracted from docstrings), and optional validation rules (e.g., regular expressions, range constraints), using a set of mapping rules. Outputs a structured representation of the model's schema, such as a list of field objects or a dictionary mapping field names to their properties.",
+                          "id": "a123a8c3-c681-4529-93cf-c55938e58a2d",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Field Data Extractor",
+                      "description": "Processes the intermediate representation from the Model Analyzer. Extracts specific field data (name, type, description from docstrings/annotations). Transforms raw type information into a DSPy-compatible type representation. Outputs structured data (dictionary/list of dictionaries) for each field.",
+                      "id": "ff811d77-63e3-4195-ad9e-07e5f45cdf3e",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Metadata Harvester",
+                          "description": "Receives the intermediate representation of a data model (dictionary or custom object) from the Model Analyzer sibling. It iterates through fields, extracting raw names, Python type annotations, and descriptions (from docstrings/Pydantic descriptions). It validates essential metadata presence. Outputs a list of raw field metadata objects (name, type annotation, description).",
+                          "id": "eca9d032-32bd-4e4f-8851-edb67e7ee078",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Type Converter",
+                          "description": "Receives raw field metadata objects from the Metadata Harvester. Transforms raw Python type annotations (e.g., `str`, `int`, `List`, `Dict`, Pydantic types) into a DSPy-compatible type representation (e.g., strings or DSPy type objects), recursively processing nested types. Outputs a list of field metadata objects with DSPy-compatible types.",
+                          "id": "4cb17a86-6ed6-4f8f-a7d7-f4f48b835a72",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Data Structurer",
+                          "description": "Receives field metadata objects with DSPy-compatible types from the Type Converter. Structures this data into a standardized format, typically a list of dictionaries. Each dictionary represents a field with keys for name, DSPy-compatible type, description, etc. Outputs a structured list of dictionaries representing the model's fields.",
+                          "id": "e3458cc8-ad35-4652-84fc-3af3982a0efe",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "DSPy Field Converter",
+                      "description": "Takes the structured field data from the Field Data Extractor. Converts this data into `dspy.InputField` and `dspy.OutputField` objects by instantiating the appropriate DSPy field types based on the extracted information. Outputs a list of these DSPy field objects.",
+                      "id": "fd818d0e-0e74-439e-8e5d-33a243d5de2d",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Field Type Mapper",
+                          "description": "Receives structured field data (field names, data types, descriptions) from the Field Data Extractor. Maps generic data types (e.g., string, integer, boolean) to the corresponding DSPy field types (`dspy.InputField`, `dspy.OutputField`), determining the field type based on its role. Outputs a dictionary mapping field names to their determined DSPy field types.",
+                          "id": "a1fa9b6e-9e48-484a-a483-a9f031955dc6",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "DSPy Field Instantiator",
+                          "description": "Receives the dictionary of field names and DSPy field types from the Field Type Mapper. Instantiates the appropriate `dspy.InputField` or `dspy.OutputField` objects based on the mapped types, setting attributes such as the field description. Outputs a list of instantiated `dspy.InputField` and `dspy.OutputField` objects.",
+                          "id": "7840f8af-ab2a-4f89-8cff-0926b29c4aff",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Signature Object Assembler",
+                  "description": "Receives structured field representations from the Model Introspection & Field Extraction sub-component. Constructs a `dspy.Signature` object by mapping the extracted field names, types, and descriptions to `InputField` and `OutputField` instances. Outputs the dynamically constructed `dspy.Signature` object.",
+                  "id": "5ad7d16f-58b5-43d5-89d0-29a71156c870",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Field Handler",
+                      "description": "Receives structured field representations (field name: string, field type: Python type, field description: string) from the 'Model Introspection & Field Extraction' sibling. It validates that the field representations contain the necessary information (name and type) and then creates either an `InputField` or `OutputField` instance based on whether the field is designated as an input or output. The output is a list of `InputField` and `OutputField` instances, each representing a field in the signature.",
+                      "id": "34d7cff5-d817-41e4-b6ef-8a0ceedc1ff3",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Field Validator",
+                          "description": "Receives structured field representations (field name: string, field type: Python type, field description: string) from the 'Model Introspection & Field Extraction' sibling. It validates that each field representation contains the necessary information (field name and field type), raising an exception if missing. Outputs validated field representations.",
+                          "id": "5ca67f34-abaa-4c61-8273-fd65f852f5ef",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Field Instance Creator",
+                          "description": "Receives validated field representations from the Field Validator. Based on whether the field is designated as an input or output, it creates either an `InputField` or an `OutputField` instance using classes from the `dspy.signatures.field` module. Outputs an `InputField` or `OutputField` instance.",
+                          "id": "063c2490-5425-4367-98d3-0aba52de7241",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Field List Assembler",
+                          "description": "Receives individual `InputField` and `OutputField` instances from the Field Instance Creator. It aggregates these instances into a list representing the complete set of fields for the signature. Outputs a list of `InputField` and `OutputField` instances.",
+                          "id": "c55c5ad4-6ad3-416e-ab23-c99b6ba6c783",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Signature Constructor",
+                      "description": "Receives the list of `InputField` and `OutputField` instances from the Field Handler. It uses these instances to construct a `dspy.Signature` object by mapping the extracted field names, types, and descriptions to the `InputField` and `OutputField` instances. The output is a dynamically constructed `dspy.Signature` object.",
+                      "id": "0e41d1ef-efa2-4111-a78f-8b574f438169",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Field Mapping Handler",
+                          "description": "Receives a list of `InputField` and `OutputField` instances, including their names, types, and descriptions, from the Field Handler sibling. It validates that essential attributes (name, type) are present for each field and structures this data into a mapping where field names are keys and values are tuples containing the field's type and the field instance itself, preparing the data for signature creation. This component aggregates the initial data handling and validation steps.",
+                          "id": "342cf3ae-84a9-4823-8cc4-3e468e9fd067",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Signature Instantiator",
+                          "description": "Receives the validated field mapping from the Field Mapping Handler. It uses this mapping to dynamically instantiate a `dspy.Signature` class, assigning the provided field instances as attributes of the new signature object based on the field names. This component is responsible for the final construction and emission of the signature object.",
+                          "id": "9b98adce-d221-41c5-82ba-9116970cdb34",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "DSPy Compiler & Optimizer",
+          "description": "This acts as the central processing unit for performance improvement. It receives the structured program definition, along with training/validation datasets and an optimization metric. It applies techniques like teleprompting and bootstrapping, interacting with the Language Model Abstraction Layer to evaluate program performance and iteratively tune prompts and model weights. Its output is an optimized program representation.",
+          "id": "091d405d-2d2b-4509-8b22-818f97f6d2ec",
+          "metadata": {},
+          "children": [
+            {
+              "title": "Teleprompter",
+              "description": "Responsible for generating and refining prompts based on the initial program definition, modules, signatures, and training/validation data; uses feedback from the Program Evaluator to iteratively refine prompts; outputs optimized prompts tailored to the task and LM.",
+              "id": "bb9f10e4-e4dd-4eb3-b7c4-4bc88fab4956",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Prompt Generator",
+                  "description": "Responsible for creating initial candidate prompts based on the program definition, signatures, and potentially a dataset summary. It uses a prompt model (a language model) to generate diverse prompt variations, outputting a set of candidate prompts.",
+                  "id": "f272de79-4216-4999-9cae-7a102f7ca2e3",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Prompt Model Interface",
+                      "description": "Serves as the entry point, receiving the program definition, signatures, and optional dataset summary from the Teleprompter. It validates this input against expected formats before passing it to the Prompt Generation Engine. This component also manages the interaction with the external language model used for generation. Its output is validated input data passed internally.",
+                      "id": "1fc2773d-595d-401d-997a-396fa34cf716",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Input Validator",
+                          "description": "Receives raw `ProgramDefinition`, list of `Signature` objects, and optional `DatasetSummary` from the parent (Teleprompter). It validates this data against predefined schemas and constraints (e.g., checking signature structure, program definition validity) to ensure data integrity. Outputs a `ValidatedProgramInput` object containing the validated data; next \u2192 Data Transformer",
+                          "id": "d09315d9-161d-4da0-86ca-e50df64711c9",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Data Transformer",
+                          "description": "Receives the `ValidatedProgramInput` object. It transforms the validated data into a format suitable for the Prompt Generation Engine and the LM Orchestrator, potentially involving data structure conversions or creating intermediate representations (e.g., converting program definition to a graph, creating instructions from signatures). Outputs a `TransformedProgramData` object; next \u2192 LM Orchestrator",
+                          "id": "ca1cda6a-34f9-4f61-a042-4114839261d6",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "LM Orchestrator",
+                          "description": "Receives the `TransformedProgramData` object. This component manages the interaction with the external Language Model, constructing specific prompts based on the transformed data, sending these prompts to the LM, and parsing the LM's generated text response. Outputs a list of candidate prompts (strings or structured variations); next \u2192 Prompt Generation Engine (sibling)",
+                          "id": "719c3897-87a7-40d5-8b8f-04b14738862e",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Prompt Generation Engine",
+                      "description": "Takes the validated program definition, signatures, and dataset summary. It uses the Prompt Model Interface to query the configured language model, formulating requests to generate a diverse set of candidate prompts. Techniques like varying language model temperature may be employed to explore different prompt styles. Its output is a set of candidate prompts (strings or structured variations).",
+                      "id": "8906e30a-f4af-48a0-9103-74aef4565014",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Prompt Model Interface",
+                          "description": "Receives validated program definition, signatures, dataset summary, and configuration (LM selection, parameters) from the parent. It translates these structured inputs into a natural language query suitable for the language model, potentially using a template engine. Its primary function is to abstract the initial interaction and prepare the request. Outputs a structured request object containing the prompt template and generation parameters, ready for execution.",
+                          "id": "027cad3a-8c78-4d62-9af8-4de376b57196",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Language Model Connector",
+                          "description": "Receives the structured request object from the Prompt Model Interface. It interacts directly with the configured external Language Model API (e.g., OpenAI, Cohere), managing communication details like authentication, rate limiting, and error handling. It sends the prompt request, receives the generated text, parses the response to extract the prompts, and may apply post-processing. Its architectural significance lies in abstracting external LM interaction.",
+                          "id": "0ccbdc17-6604-4659-a543-66ee1f330230",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Prompt Optimizer",
+                  "description": "Refines candidate prompts based on performance metrics received from the Program Evaluator. It employs optimization algorithms to iteratively adjust the prompts, outputting a set of refined prompts along with updated performance metrics. The goal is to improve prompt effectiveness based on feedback.",
+                  "id": "7b1e10ab-6bbb-4f88-8ca3-0d81f7289032",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Prompt Candidate Generator",
+                      "description": "Receives the initial prompt or signature and training data from the Teleprompter. It applies techniques such as random search, gradient-based methods, or evolutionary algorithms to create a diverse set of new prompt variations. It outputs a list of candidate prompts, each associated with metadata like generation method and hyperparameters. This component is responsible for exploring the prompt space.",
+                      "id": "43d3bf8b-7440-40fd-935b-0eb9428ab4bb",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Prompt Variation Engine",
+                          "description": "Responsible for generating new prompt variations. It receives the initial prompt (string or structured data) and training data (list of examples) from the Teleprompter. It applies techniques including Random Perturbation (randomly modifies prompt), Template Filling (uses predefined templates), and Back-translation (translates and re-translates prompt). It outputs a list of candidate prompts, each associated with metadata like generation method and hyperparameters. This engine explores the prompt space.",
+                          "id": "60ba3926-1dbf-4b8f-bd89-16f614fcb28e",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Candidate Scoring & Filtering",
+                          "description": "Scores and filters candidate prompts. It receives a list of candidate prompts with associated metadata from the Prompt Variation Engine. It scores each candidate using a proxy metric (e.g., perplexity on a subset of data) and filters out candidates below a threshold or too similar to others. It outputs a refined list of candidate prompts, each associated with a score.",
+                          "id": "5d2cd5bc-47f1-4bf7-bd92-98cef311485d",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Candidate Ranking & Batching",
+                          "description": "Ranks and groups candidate prompts into batches. It receives a refined list of candidate prompts with associated scores from the Candidate Scoring & Filtering component. It ranks the candidates based on their scores and groups them into batches. It outputs a list of batches, each containing a set of candidate prompts.",
+                          "id": "e8a4e18f-127b-4b0a-a883-d1635efa792c",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Performance Evaluator",
+                      "description": "Receives candidate prompts from the Prompt Candidate Generator and the training/validation dataset from the Teleprompter. It executes the LM program with each candidate prompt, typically interacting with the Language Model Abstraction Layer, and evaluates the output using a specified performance metric (e.g., accuracy, F1-score). It outputs a set of performance scores, each associated with a candidate prompt. This component provides the empirical feedback necessary for optimization.",
+                      "id": "ad7ee59d-ee2b-4725-b5ac-62ff89a71fca",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Data Ingestion & Preparation",
+                          "description": "Receives candidate prompts and the training/validation dataset; validates and parses these inputs into internal data structures; outputs validated prompts and dataset examples.",
+                          "id": "759ac284-afd2-4c0f-9a42-b7be73bb16d4",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "LM Program Executor",
+                          "description": "Takes validated prompts and dataset examples; iterates through dataset examples for each prompt, executing the LM program via interaction with the Language Model Abstraction Layer to send prompts/inputs and receive LM outputs; outputs a set of LM outputs, each associated with a candidate prompt and dataset example.",
+                          "id": "6d64d42d-3c36-4471-9427-f563d1f48857",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Performance Metric Calculator",
+                          "description": "Receives LM outputs and corresponding dataset examples; applies a specified performance metric to compare LM output to expected output; aggregates scores to produce an overall performance score for each candidate prompt; outputs performance scores associated with candidate prompts.",
+                          "id": "c18e1603-7e17-455d-a335-a66321369bcf",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Optimization Algorithm",
+                      "description": "Receives performance scores from the Performance Evaluator and candidate prompts from the Prompt Candidate Generator. It applies an optimization algorithm (e.g., Bayesian optimization, stochastic gradient descent) to identify the best-performing prompts and generate new candidate prompts for the next iteration. It outputs a refined set of prompts with updated performance metrics. This component embodies the core logic for improving prompts based on feedback.",
+                      "id": "431ff5f1-2577-4bd2-9683-149176310bea",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Performance Analyzer",
+                          "description": "Receives performance scores from the Performance Evaluator. It analyzes these numerical scores, potentially with associated metadata, validating against expected formats. It produces a structured analysis report detailing prompt strengths and weaknesses. This component serves as the initial data intake and analysis phase within the optimization loop; next \u2192 Prompt Generator",
+                          "id": "75e7b1a1-5c05-45aa-af35-e780559c1ad3",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Prompt Generator",
+                          "description": "Receives the analysis report from the Performance Analyzer. It transforms this report into parameters for the chosen optimization algorithm (e.g., Bayesian optimization, stochastic gradient descent). It applies the algorithm to explore the prompt space and generate new candidate prompts based on the analysis. This component is responsible for the creative generation of new prompt variations guided by performance feedback; next \u2192 Algorithm Controller",
+                          "id": "94759627-9ed1-411d-a45d-445d40702658",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Algorithm Controller",
+                          "description": "Manages the overall optimization process, receiving initial candidate prompts and scores. It orchestrates the iterative interaction between the Performance Analyzer and Prompt Generator. It applies the optimization algorithm logic to determine the best prompts and when to stop. It outputs a refined set of prompts with updated performance metrics, representing the result of the optimization iteration. This component acts as the central manager and final output generator for the optimization cycle; next \u2192 Parent (Prompt Optimizer) or Sibling (Prompt Candidate Generator)",
+                          "id": "67b9679f-b502-4a21-9e5a-31e124dec049",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Prompt Selector",
+                  "description": "Selects the best prompt from the refined set based on performance metrics. It applies a selection strategy to choose the single prompt that yields the best performance, outputting the selected prompt for use by the DSPy program. This ensures the most effective prompt is utilized.",
+                  "id": "f428eada-de90-4da9-9e7b-e20eeea73d4f",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Performance Analyzer",
+                      "description": "Receives evaluation results containing prompt identifiers and associated performance metrics (e.g., accuracy, F1 score, latency). It aggregates and summarizes these metrics for each prompt, potentially calculating average scores or statistical measures, outputting a structured representation of prompt performance (e.g., list of prompts with scores).",
+                      "id": "464cb8b2-00a3-41a8-8b9d-398e5c90de83",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Metrics Aggregator",
+                          "description": "Receives raw evaluation results containing prompt identifiers and associated performance metrics (e.g., accuracy, F1 score, latency) from the evaluation pipeline. It validates incoming data against a predefined schema to ensure data integrity, parses these results, and aggregates the metrics for each prompt, calculating summary statistics such as average scores, standard deviations, or other relevant statistical measures. The output is a structured representation of prompt performance, such as a dictionary mapping prompt identifiers to aggregated metric values. This component consolidates validation, parsing, and initial aggregation logic. It serves as the primary input handler.",
+                          "id": "687fc59c-a86a-41fd-8a7a-a2c8c0ae8f6c",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Performance Scorer",
+                          "description": "Receives the structured representation of prompt performance (e.g., a dictionary mapping prompt identifiers to aggregated metric values) from the Metrics Aggregator. It applies a configurable scoring function (which can be a simple weighted average or a more complex algorithm) to rank the prompts based on the aggregated metrics. The output is a ranked list of prompts with associated performance scores. This component embodies the core logic for evaluating prompt effectiveness based on the processed metrics.",
+                          "id": "834f3d95-ac0f-4411-9ea7-5b1e0b9c246e",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Results Formatter",
+                          "description": "Receives the ranked list of prompts with performance scores from the Performance Scorer. It formats the results into a structured representation (e.g., a list of prompts with scores) that is easily consumable by the parent Prompt Selector. This component is responsible for presenting the final processed data in the required output format.",
+                          "id": "74231660-5e54-4c7c-98e6-3f055360b133",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Selection Strategy Engine",
+                      "description": "Receives structured prompt performance data from the Performance Analyzer. It applies a defined selection strategy (e.g., highest average score, complex multi-metric algorithm) to identify the best prompt, outputting the identifier or the prompt itself selected as the best.",
+                      "id": "752532b8-f30e-4319-8413-2a3eb6bbe6a0",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Performance Data Receiver",
+                          "description": "Responsible for receiving structured prompt performance data (e.g., list of dictionaries, Pandas DataFrame containing metrics like accuracy, F1-score, latency) from the Performance Analyzer. It validates this incoming data against a pre-defined schema to ensure integrity and completeness, and parses it into internal data structures suitable for processing. Outputs validated and parsed performance data.",
+                          "id": "f691a038-4d20-4af8-acd2-725dc1f1b5c1",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Selection Logic Executor",
+                          "description": "Implements the core selection strategy. It receives the validated prompt performance data from the Performance Data Receiver and applies a pre-configured selection algorithm. This algorithm can be simple (e.g., highest average score) or complex (multi-metric with weighting factors). Outputs the identifier (e.g., index or unique ID) of the selected prompt.",
+                          "id": "3e085eb4-c3e7-4def-819e-d62e22c0ec8f",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Prompt Output Emitter",
+                          "description": "Retrieves the actual prompt text corresponding to the identifier selected by the Selection Logic Executor. It receives the prompt identifier as input and accesses an internal data structure (e.g., list or dictionary) storing the full prompts. Outputs the selected prompt, typically formatted as a string.",
+                          "id": "73d912ba-0348-4b3a-ac35-da6f4f5ab228",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Prompt Emitter",
+                      "description": "Receives the identifier of the selected prompt from the Selection Strategy Engine. It retrieves the full content of the selected prompt from storage (internal or external) and formats it, outputting the selected prompt as a string or structured object ready for use.",
+                      "id": "b4bd81d8-6169-418f-99b8-837e3b361809",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Prompt Storage Interface",
+                          "description": "Receives the prompt identifier (e.g., a string ID) from the Selection Strategy Engine; retrieves the full raw prompt content (e.g., a text string or structured data object) from an underlying storage mechanism (which could be internal or external); outputs the raw prompt content.",
+                          "id": "e8c29331-b0f8-4ff9-a539-139304a91c8b",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Prompt Formatter",
+                          "description": "Receives the raw prompt content (e.g., a text string or structured data object) from the Prompt Storage Interface; applies formatting rules (e.g., template expansion, structure conversion) to transform the raw content into a string or structured object suitable for the language model; outputs the formatted prompt.",
+                          "id": "5e106579-73af-4947-89b3-04c036a10693",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Program Evaluator",
+              "description": "Assesses the performance of the DSPy program using the current prompts and model weights on a validation dataset; executes the program and calculates a performance metric; outputs a performance score and diagnostic information.",
+              "id": "f8a51db2-3098-4f7a-90b3-0766a705635f",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Dataset Loader",
+                  "description": "Responsible for loading and preparing the validation dataset; receives the dataset path or object reference from the parent; reads and parses the data into a list of `dspy.Example` objects, ensuring proper formatting for evaluation; outputs a list of `dspy.Example` objects; next \u2192 Program Executor",
+                  "id": "f584bddd-e515-4068-b271-6bc8d18f6338",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Data Source Abstraction",
+                      "description": "Handles receiving the dataset path or object reference from the parent Program Evaluator; determines the type of data source (e.g., Hugging Face, CSV, Pandas, retrieval module); reads the raw data using the appropriate method, abstracting the source details; outputs the raw data read from the source.",
+                      "id": "743580e3-a3c2-4f17-82ce-b49ec7dfe0ba",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Data Source Identifier",
+                          "description": "Receives the dataset path or object reference from the 'Dataset Loader'. Analyzes the input (file extensions, prefixes like \"hf://\", type checking) to determine the data source type (Hugging Face, CSV, Pandas, retrieval module). Outputs a data source type identifier (enum) and the original path/reference.",
+                          "id": "166025d0-6483-4f24-a675-eed2d5bc3fa9",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Data Reader",
+                          "description": "Receives the data source type identifier and path/reference from the 'Data Source Identifier'. Uses the appropriate library or module (`csv`, `datasets`, `pandas`, retrieval module implementations) to access and read the raw data from the identified source. Outputs a raw data structure, such as a list of dictionaries or a Pandas DataFrame.",
+                          "id": "3a8ac712-cda3-4524-bdde-3761277db1a8",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Data Transformation & Formatting",
+                      "description": "Receives the raw data from the Data Source Abstraction component; parses the raw data and transforms it into a list of `dspy.Example` objects; ensures each data point is correctly mapped and formatted with required input and output fields for evaluation; outputs a list of properly formatted `dspy.Example` objects.",
+                      "id": "a312ee1b-83dc-4a34-8265-0d30f6d36c1f",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Data Ingestion & Parsing",
+                          "description": "Responsible for receiving raw data in various formats (CSV, JSON, text, etc.) from external sources or sibling components, parsing it into an intermediate representation such as dictionaries or lists of strings, and validating its structure and completeness against predefined schemas or configurations. It outputs a parsed, intermediate representation of the data, such as a list of dictionaries or a Pandas DataFrame.",
+                          "id": "3e5ce694-b151-4c73-a8e4-e8b2e02453a6",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Data Mapping & Transformation",
+                          "description": "Receives the parsed, intermediate representation of the data (list of dictionaries or Pandas DataFrame) from the Data Ingestion & Parsing component. It maps the data fields from this intermediate representation to the required input and output fields defined by the DSPy signatures, performs necessary data type transformations (e.g., string to integer), and handles missing values or inconsistencies to align the data with DSPy signature requirements. It outputs a list of dictionaries, where each dictionary represents a data point with the required input and output fields.",
+                          "id": "e5370d84-9ff8-4527-bde1-228dd58336e1",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Dspy.Example Object Creation",
+                          "description": "Takes the list of dictionaries with required input and output fields from the Data Mapping & Transformation component. It constructs `dspy.Example` objects from this transformed data, ensuring that each object contains the necessary input and output fields as defined by the DSPy signatures. It outputs a list of `dspy.Example` objects, which is the standard data format used within DSPy and is ready for use in downstream components like the Program Executor.",
+                          "id": "692a76af-ea86-4206-8609-ae6da4617e95",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "title": "Program Executor",
+                  "description": "Executes the DSPy program against each data point in the validation dataset; receives the DSPy program (`dspy.Module` instance) and a batch of `dspy.Example` objects from the Dataset Loader; calls the program's forward pass for each example, capturing the prediction; outputs a list of `(dspy.Example, dspy.Prediction)` tuples; next \u2192 Metric Calculator",
+                  "id": "8eab5287-693a-4110-b62c-9864042d629b",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Data Iterator",
+                      "description": "Receives the `dspy.Module` instance and a batch of `dspy.Example` objects from the Dataset Loader sibling. Its responsibility is to sequentially access each individual `dspy.Example` object from the received batch, preparing them for processing. It performs no transformation or validation. It outputs a stream of individual `dspy.Example` objects, one at a time.",
+                      "id": "b05f58d8-4a77-428e-a505-339e1a3f55be",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Batch Receiver",
+                          "description": "Receives the initial batch of `dspy.Example` objects (a list) from the Dataset Loader sibling and stores this list internally; next \u2192 Example Emitter",
+                          "id": "1fc33edc-5e2e-4c93-a72a-bcaad3c0a7c7",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Example Emitter",
+                          "description": "Retrieves individual `dspy.Example` objects one-by-one from the internally stored batch and yields them sequentially; next \u2192 Program Executor",
+                          "id": "82c143af-af0b-4b38-9216-b0465017e5f2",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Program Runner",
+                      "description": "Receives an individual `dspy.Example` object from the Data Iterator and the `dspy.Module` instance (received initially by the executor). Its responsibility is to invoke the `forward` method of the `dspy.Module` instance, passing the current `dspy.Example` as input, thereby executing the DSPy program's logic for that specific data point. It outputs a `(dspy.Example, dspy.Prediction)` tuple, pairing the original example with the program's generated prediction.",
+                      "id": "013e6ceb-0d99-4128-a0db-c48da7fd3324",
+                      "metadata": {},
+                      "children": [
+                        {
+                          "title": "Forward Pass Invoker",
+                          "description": "Receives the `dspy.Module` instance and a `dspy.Example` object from the Data Iterator. It is responsible for invoking the `forward` method of the `dspy.Module` instance, passing the `dspy.Example` as input. The `dspy.Example` object contains input and output fields as defined by the program's signature. The `forward` method executes the program's logic, producing a `dspy.Prediction` object. This component represents the core execution step within the Runner.",
+                          "id": "95d39ecc-20de-464d-9352-7629de6d6e0b",
+                          "metadata": {},
+                          "children": []
+                        },
+                        {
+                          "title": "Result Tuple Assembler",
+                          "description": "Receives the original `dspy.Example` object and the `dspy.Prediction` object produced by the Forward Pass Invoker. It assembles these two objects into a `(dspy.Example, dspy.Prediction)` tuple. This tuple represents the original input data point paired with the program's prediction for that data point. It receives a `dspy.Example` and a `dspy.Prediction`; it processes by combining them into a tuple; it outputs a `(dspy.Example, dspy.Prediction)` tuple. This component's architectural significance is in standardizing the output format for downstream components like the Metric Calculator.",
+                          "id": "6ed02179-8725-449c-a1e6-a8cd969c41e6",
+                          "metadata": {},
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "title": "Prediction Aggregator",
+                      "description": "Receives individual `(dspy.Example, dspy.Prediction)` tuples from the Program Runner as they are generated. Its responsibility is to collect all these tuples into a single list. It performs no modification or processing of the tuples themselves. It outputs a complete list of `(dspy.Example, dspy.Prediction)` tuples, representing the predictions for the entire input dataset.",
+                      "id": "065637c3-d90f-4f03-a5a9-1a2389698514",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Metric Calculator",
+                  "description": "Calculates the performance metric based on the program's predictions and the ground truth data; receives the list of `(dspy.Example, dspy.Prediction)` tuples from the Program Executor and a metric function from the parent; applies the metric function to each pair, aggregates results, and computes an overall scalar performance score; outputs a scalar value representing the program's performance; next \u2192 DSPy Compiler & Optimizer",
+                  "id": "7307dce2-3b6a-47e6-b1a7-3942508dd291",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Prediction Assessor",
+                      "description": "Receives `(dspy.Example, dspy.Prediction)` tuples from the Program Executor and the metric function from the parent. Validates inputs. Applies the metric function to each tuple, comparing the prediction against the ground truth (`dspy.Example`) to generate a numerical score for that pair. Outputs a list of these numerical scores.",
+                      "id": "3591bdf2-11c7-4d7e-b83b-aa13bef3e36d",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Score Aggregator",
+                      "description": "Receives the list of numerical scores from the Prediction Assessor. Applies a configurable aggregation function (e.g., mean, median) to combine these individual scores into a single scalar value representing overall performance. Outputs this single scalar score.",
+                      "id": "de780a00-08c5-4e77-a2bf-406495ff0208",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Optimizer",
+              "description": "Adjusts prompts and model weights based on the performance score and diagnostics received from the Program Evaluator; employs optimization techniques (e.g., gradient descent, evolutionary algorithms, bootstrapping) to improve performance; outputs a new set of prompts and model weights.",
+              "id": "b3a81ab7-cbec-4ea6-9b06-fde0641c4862",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Prompt Tuner",
+                  "description": "Responsible for adjusting the prompts used by the language model by iterating through different prompt variations and evaluating their performance on training data using a provided metric. It receives initial prompts, training data, and the performance metric as input, and outputs a set of refined prompts expected to improve performance.",
+                  "id": "17e2115e-c186-4e1f-993b-2e267018bd67",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Prompt Generator",
+                      "description": "Responsible for creating variations of initial prompts. It receives initial prompts (as strings or structured templates) and training data as input. It applies transformation techniques (paraphrasing, constraints, structure modification) to generate a collection of candidate prompt variations, each paired with the original training data. This component represents the initial data ingestion and transformation stage within the Prompt Tuner; next \u2192 Prompt Evaluator",
+                      "id": "0c68a31d-7362-4d78-927c-24647fc07e68",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Prompt Evaluator",
+                      "description": "Assesses the performance of each generated prompt variation. It receives prompt variations and training data from the Prompt Generator. For each prompt, it executes the language model program on the training data and measures performance using a predefined metric (e.g., accuracy, F1-score). It outputs a set of performance scores, each linked to a specific prompt variation, representing the core processing and evaluation logic; next \u2192 Prompt Selector",
+                      "id": "3b24bff6-4517-4234-bd72-b832fee5a6cb",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Prompt Selector",
+                      "description": "Identifies the best-performing prompts based on evaluation results. It receives performance scores from the Prompt Evaluator. It applies a selection algorithm (e.g., top-N, threshold, optimization technique) to choose the prompts most likely to improve performance. It outputs a refined set of prompts (strings or structured templates), representing the final output generation stage of the Prompt Tuner; next \u2192 Optimizer",
+                      "id": "fb01fbbf-769d-4fd2-b2d3-4a49dcc0b07d",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Weight Optimizer",
+                  "description": "Focuses on fine-tuning the weights of the language model by employing optimization algorithms (such as gradient descent) to adjust model weights based on training data and a performance metric. It receives initial model weights, training data, the performance metric, and refined prompts from the Prompt Tuner as input, aiming to minimize a loss function and improve accuracy, and outputting a set of optimized model weights.",
+                  "id": "f2175bf7-dd0e-4ba2-91a5-ec773b4805e1",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Gradient Calculator",
+                      "description": "Receives training data (as `dspy.Example` objects) and a performance metric (as a reward function). It computes the gradient of the loss function with respect to the model's weights using methods like backpropagation or other gradient-based techniques to determine the direction and magnitude of necessary adjustments. Outputs a gradient vector. This component handles the initial data processing and the core calculation needed for optimization.",
+                      "id": "0ca25fe5-e078-4eb0-9096-9459dee01003",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Weight Updater",
+                      "description": "Receives the gradient vector from the Gradient Calculator and a learning rate. It applies the weight updates to the language model's parameters using specified optimization algorithms (e.g., SGD, Adam, LBFGS). This component is responsible for the actual modification of the model weights based on the calculated gradients. Outputs a set of updated model weights.",
+                      "id": "6c31fc2f-1a8a-46c2-915c-a8c6d7587523",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Language Model Abstraction Layer",
+          "description": "This provides a unified interface for interacting with various language models. It receives structured requests from the Compiler/Optimizer or the executing program. It formats this data for specific LM APIs, sends requests, parses responses into structured prediction objects, and handles caching. Its output is a structured prediction object from the LM.",
+          "id": "3b58426b-a334-4001-ba48-3366d78550bc",
+          "metadata": {},
+          "children": [
+            {
+              "title": "Request Preparation & Formatting",
+              "description": "Receives structured requests (including prompt, input fields, configuration parameters) from the Compiler/Optimizer or the executing program. It validates and parses this input, transforming it into the specific format required by the target LM's API (e.g., handling JSON structures or chat formats using Adapters like `JSONAdapter` or `ChatAdapter`). Outputs a formatted request payload ready for transmission.",
+              "id": "2695eaca-0050-45ad-9e61-42e67320dba3",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Input Validation & Parsing",
+                  "description": "Receives structured requests (dictionary-like object from Signature including prompt, input fields, configuration parameters); Validates incoming data against schemas/types and parses it into internal data structures; Outputs validated and parsed data structures representing the request.",
+                  "id": "e45cae57-478e-4ca8-8bba-e6061a897235",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Schema Validator",
+                      "description": "Receives structured requests (dictionary-like object from Signature including prompt, input fields, configuration parameters); Validates this incoming data against predefined schemas (e.g., JSON Schema or Pydantic models) to ensure data integrity and adherence to expected data types, outputting a validated data object or an error report if validation fails. This component is crucial for the initial integrity check of all incoming data before any transformation occurs.",
+                      "id": "131e415e-76b8-4753-b594-959065995269",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Data Parser",
+                      "description": "Receives the validated data object from the Schema Validator; Parses this data into internal data structures, such as dictionaries or custom objects, that are optimized for use by other components within \"Request Preparation & Formatting\". This transformation step converts the externally validated format into an internally usable representation, preparing it for subsequent steps like adapter processing; outputting a set of parsed data structures representing the request.",
+                      "id": "03d17b7f-8965-4e5b-aa24-8fdf4ad4f3f6",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Adapter Selection & Application",
+                  "description": "Receives validated/parsed data structures; Selects the appropriate Adapter (e.g., `JSONAdapter`, `ChatAdapter`) based on the target LM and request type; Transforms the validated data into the specific format required by the target LM's API (e.g., serializes to JSON, formats as chat string); Outputs formatted request data tailored to the specific LM API.",
+                  "id": "6515ab81-4f26-416f-a125-eba83feacd34",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Adapter Selector",
+                      "description": "Receives validated and parsed data structures and configuration parameters from the parent component. It determines the appropriate adapter class (e.g., `JSONAdapter`, `ChatAdapter`) based on the target language model specified in the configuration parameters, using a dispatch mechanism to map LM types to adapter classes. Outputs the selected adapter class and the validated data.",
+                      "id": "e52b115c-39aa-4a34-bcb3-535f718e50a5",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Data Transformer",
+                      "description": "Receives the selected adapter class and the validated data from the Adapter Selector. It instantiates the selected adapter and uses its methods to transform the validated data into the format required by the target language model's API (e.g., serializing to JSON, formatting as a chat string). Outputs the formatted request data tailored to the specific language model API.",
+                      "id": "e0720bf8-6af5-494c-b4f6-c8422c2734bb",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Payload Assembly & Configuration",
+                  "description": "Receives formatted request data from the Adapter and configuration parameters; Assembles the final request payload, incorporating the formatted input data, API keys, headers, and other configuration parameters according to the LM API's specifications; Outputs a fully formatted request payload, ready for transmission.",
+                  "id": "121eec2a-6e22-4a25-a742-5ace9d94caea",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Configuration Ingestor",
+                      "description": "Receives configuration parameters, API keys, and endpoint URLs from an external configuration service or internal settings. Validates these parameters against a predefined schema to ensure correct formatting and acceptable ranges. Outputs a set of validated configuration objects used to parameterize the API request.",
+                      "id": "33512d83-2a99-403b-83b1-ea3f6b50e022",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Payload Assembler",
+                      "description": "Receives validated configuration objects from the Configuration Ingestor and formatted request data from the Adapter sibling. Assembles these components into a complete request payload, including setting headers, adding authentication tokens, and structuring the data according to the specific API requirements of the target LM. Outputs a fully formatted request payload, ready for transmission.",
+                      "id": "d183348f-5e49-46f7-80ef-112bba211fbd",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "LM Client & API Interaction",
+              "description": "Receives the formatted request payload. It utilizes client classes (`dspy.LM`) to send the API request to the specified external Language Model provider and manages caching (`dspy.request_cache`, `dspy.clients.cache`). It receives the raw API response from the LM. Outputs the raw API response.",
+              "id": "22af1847-0023-4fb1-995d-27f5899a2faf",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Client Classes",
+                  "description": "Receives the formatted request payload from the parent 'Language Model Abstraction Layer'. It formats the request according to the specific LM provider's API requirements, transmits the request to the external LM provider, and receives the raw API response back from the provider. It outputs this raw API response.",
+                  "id": "911afc92-8f33-4433-be59-25a9045cd00f",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Request Formatters",
+                      "description": "Transforms a generic request dictionary (containing prompt, model name, temperature, etc.) received from the parent module into a JSON payload conforming to the specific target LM provider's API. This involves validating parameters and structuring the data. Outputs a provider-specific JSON string ready for transmission.",
+                      "id": "f4d5bb7a-82ae-4a37-a0ee-067bd778687d",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "API Transmitters",
+                      "description": "Handles the actual transmission of the formatted JSON request string received from the Request Formatters to the external LM provider's API endpoint using protocols like HTTPS. It manages the connection, sends the request, and receives the raw API response (typically a JSON string) from the provider. Outputs the raw JSON response string.",
+                      "id": "f808ac3e-04a2-434b-a26f-0e2494710ec2",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Response Parsers",
+                      "description": "Parses the raw JSON response string received from the API Transmitters. It extracts key information such as the generated text, completion tokens, and any other relevant data points from the provider's specific response structure. Transforms this extracted data into a standardized dictionary format. Outputs this standardized dictionary to the parent module.",
+                      "id": "c0c677b7-af4b-42aa-967d-02400c166a10",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Caching Mechanism",
+                  "description": "Receives the raw API response from the Client Classes. It checks if the response is already in the cache; if not, it stores the new response. It outputs the raw API response.",
+                  "id": "12e6dd54-ee29-465f-ae05-f4b48b633bf2",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Cache Controller",
+                      "description": "Manages the overall caching process. It receives the raw API response from the parent (LM Client & API Interaction), uses the Key Generator to check for a cache hit. If a miss, it signals the Storage Handler to store the new response. It outputs the raw API response (either retrieved from cache or newly received) to the parent.",
+                      "id": "ec9e670b-284b-4a9f-85ff-d21896040ece",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Key Generator",
+                      "description": "Receives the LM request from the Cache Controller. It creates a unique hash based on the request parameters, potentially ignoring specified arguments, and outputs this unique cache key back to the Cache Controller.",
+                      "id": "ddb90d14-3aff-4bd5-abdd-558af93b2feb",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Storage Handler",
+                      "description": "Responsible for interacting with the underlying storage systems (`cachetools` for in-memory, `diskcache` for on-disk). It receives new, uncached LM responses from the Cache Controller, stores them persistently, and manages saving/loading the memory cache to/from disk, outputting confirmation of storage.",
+                      "id": "3a74461c-d7b7-4898-965a-d03154a7b7d9",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Response Parsing & Prediction Object Construction",
+              "description": "Receives the raw API response from the LM Client & API Interaction component. It parses the raw response, extracts the relevant prediction data, and transforms it into a structured `dspy.Prediction` object. This involves validating the response structure against the expected output schema defined by the DSPy Signature. Outputs a structured `dspy.Prediction` object containing the LM's prediction.",
+              "id": "ba435ae4-556b-447d-b970-30063046e024",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Response Parser",
+                  "description": "Receives the raw API response string (typically JSON or text) from the LM Client & API Interaction component. It parses this string into a Python dictionary or structured text format and performs basic validation of the response structure. Outputs a parsed dictionary or structured text.",
+                  "id": "6cd3494c-a4eb-4f90-9ff4-24577c9fe580",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Response Format Validator",
+                      "description": "Receives the raw API response string (JSON or text) and validates its basic structure against pre-defined rules (e.g., presence of keys in JSON, patterns in text). Outputs a validation status and the original raw response string.",
+                      "id": "461ddc6e-35ac-4aa8-9f14-53b7c8599376",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "String Parser",
+                      "description": "Receives the raw API response string (potentially after validation) and parses it into a Python dictionary (for JSON) or structured text format (for text responses) using appropriate methods like `json.loads()` or string splitting/regex. Outputs the parsed Python dictionary or structured text representation.",
+                      "id": "17aaa9f7-4b10-4287-bf49-cc350b64b735",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Data Extractor & Validator",
+                  "description": "Receives the parsed response data from the Response Parser. It extracts the specific prediction data fields required by the DSPy Signature and validates their data types and constraints against the Signature's definition. Outputs a dictionary containing the validated prediction data.",
+                  "id": "ee92719c-4d14-4da5-af7c-1d3e9b8163bd",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Signature-Based Data Extractor",
+                      "description": "Receives the parsed response data (dictionary/JSON-like structure) from the Response Parser. Uses the DSPy Signature to identify required output fields and extracts corresponding values from the input data, outputting a dictionary mapping Signature field names to extracted values; next \u2192 Data Type & Constraint Validator",
+                      "id": "8943e58a-0b4b-45d0-85db-a5e63e203f8d",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Data Type & Constraint Validator",
+                      "description": "Receives the dictionary of extracted data from the Signature-Based Data Extractor. Validates each field's data type and constraints (e.g., regex, range) against the DSPy Signature, outputting a dictionary of validated data if successful or errors to the Error Handler; next \u2192 Error Handler (for errors) or Output (validated data)",
+                      "id": "6ceb0067-e389-4028-9eff-eec0204b5a94",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Error Handler",
+                      "description": "Receives validation errors from the Data Type & Constraint Validator. Handles errors based on a configured policy (logging, raising exceptions, correcting), influencing whether validated data is outputted or processing halts; next \u2192 Output (validated data or error state)",
+                      "id": "7216d83d-1af4-4fc3-8b81-e38acb4ca81c",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Prediction Object Constructor",
+                  "description": "Receives the validated prediction data from the Data Extractor & Validator. It constructs the final `dspy.Prediction` object by mapping the validated data fields to the object's attributes and includes any relevant metadata. Outputs a fully constructed `dspy.Prediction` object.",
+                  "id": "eb0f068f-4a1a-4082-bcdd-a614d299e4a6",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Data Mapper",
+                      "description": "Receives validated prediction data as key-value pairs from the Data Extractor & Validator. It maps these validated fields to the corresponding attributes of the `dspy.Prediction` object structure, ensuring data is correctly assigned. Outputs attribute-value pairs ready for object population.",
+                      "id": "315eabc6-b31d-4745-8e2d-0252f5009f6e",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Metadata Inserter",
+                      "description": "Receives the mapped attribute-value pairs from the Data Mapper and additional metadata. It enriches the structure by adding this contextual information. Outputs the data structure augmented with metadata.",
+                      "id": "c5944724-95f3-4df7-901b-f2bbfe1db0ae",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Object Instantiator",
+                      "description": "Receives the complete set of attribute-value pairs and metadata. It takes this data and instantiates the final `dspy.Prediction` object, setting its attributes based on the provided information. Outputs a fully constructed `dspy.Prediction` object.",
+                      "id": "dd943249-94d4-4af3-bed2-0b228d2be845",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Retrieval-Augmented Generation (RAG) Integration Layer",
+          "description": "This manages the incorporation of external knowledge into the LM process. It receives queries. It interacts with configured retrieval systems. Its output is a set of retrieved passages.",
+          "id": "e8aeb2a6-7590-45d6-8973-7c1b9813ab48",
+          "metadata": {},
+          "children": [
+            {
+              "title": "Query Interface",
+              "description": "Receives the initial query (string or list of strings) from the DSPy program; validates and transforms the query into a standardized `Query` object suitable for retrieval; outputs the processed query object.",
+              "id": "3353d00f-c0e9-4543-bed2-6d1216bc5e67",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Query Receiver",
+                  "description": "Receives the initial input from the DSPy program, accepting a single query string or a list of strings. It validates the input type and aggregates a list into a single string. The input is raw query strings; the output is a preliminary query string. This component handles the initial ingestion and basic validation of the raw query input.",
+                  "id": "823189d9-108c-4b6a-90a1-cf496165454e",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Input Validator",
+                      "description": "Receives the raw query input (single string or list of strings) directly from the DSPy program; validates the input type (string or list) and aggregates a list of strings into a single string; outputs a validated query string. This component ensures the input is in the correct format for further processing.",
+                      "id": "e69a8b15-7a45-485d-bfad-325cf6baf141",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Query Normalizer",
+                      "description": "Receives the validated query string from the Input Validator; normalizes the string by applying transformations like removing whitespace or standardizing encoding; outputs a normalized query string. This step prepares the query for subsequent content validation and transformation.",
+                      "id": "3d4fb2af-963e-4ef4-8d5e-c4bd0783d7ab",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Query Validator and Transformer",
+                  "description": "Receives the preliminary query string from the Query Receiver. It validates the query content and format, checking for potential issues. It then transforms the validated string by encapsulating it within a standardized `Query` object, adding relevant metadata. The input is a preliminary query string; the output is a `Query` object. This component is architecturally significant as it produces the standardized output required by the rest of the RAG layer.",
+                  "id": "1463f0d6-a813-4da4-8bf7-750bfe331e54",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Query Validator",
+                      "description": "Receives the preliminary query string from the Query Receiver. It validates the string against predefined criteria such as length limits, allowed characters, and format constraints using methods like regular expressions or custom functions. It outputs either a validated query string or an error indication if validation fails. This component ensures the input's safety and suitability for processing.",
+                      "id": "33169d93-25a9-4754-aa6c-ac4cfcbcd391",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Query Transformer",
+                      "description": "Receives the validated query string from the Query Validator. It transforms this string into a structured `Query` object. This object encapsulates the validated query string and adds relevant metadata (e.g., timestamps, user info). The `Query` object provides a standardized format for subsequent components.",
+                      "id": "aa6467c9-62c6-4e2e-b6e1-eaf295f75974",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Retriever Module",
+              "description": "Receives the `Query` object from the Query Interface; interacts with configured external knowledge sources (e.g., vector databases, search engines) using the query; transforms the search results into a list of `dspy.Prediction` objects, each containing a retrieved passage and metadata.",
+              "id": "689f0115-8cdc-47d7-a5a0-244c0f742193",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Query Handler",
+                  "description": "Receives the raw `Query` object from the parent (RAG Integration Layer); validates the query against predefined criteria and parses it to extract parameters like keywords and desired result count; outputs a `ProcessedQuery` object containing validated and parsed parameters; next \u2192 Knowledge Source Connector",
+                  "id": "97aba536-2474-4074-b100-7ca5bc864794",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Validator",
+                      "description": "Receives the raw `Query` object (a string) from the RAG Integration Layer. Validates the query against predefined criteria (e.g., length, character sets, harmful keywords). Outputs a boolean indicating validity and potential errors. This component ensures the integrity and safety of the input.",
+                      "id": "b2194a88-b860-45c2-9772-0184525a3ed7",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Parser",
+                      "description": "Receives the raw `Query` object (if validated) from the Validator. Extracts relevant parameters like keywords, filters, and desired result count from the query string, potentially using techniques like regular expressions or NLP. Outputs a dictionary or data structure containing the extracted parameters.",
+                      "id": "b81c9220-6192-423f-930a-738314a4dc45",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Processed Query Emitter",
+                      "description": "Receives the validated query string and extracted parameters from the Validator and Parser. Combines this information into a `ProcessedQuery` object, which encapsulates the validated query and its structured parameters. This component is responsible for creating the final, standardized output of the Query Handler.",
+                      "id": "0b1b101b-6537-48c6-8f9e-3925addf27ec",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Knowledge Source Connector",
+                  "description": "Receives the `ProcessedQuery` object from the Query Handler; translates the `ProcessedQuery` into a format specific to the configured external knowledge source (e.g., vector search, API request); sends the translated query to the external source and retrieves a raw result set; acts as an abstraction layer supporting various backends (vector dbs, search engines); outputs a raw result set from the external knowledge source; next \u2192 Result Formatter",
+                  "id": "164f1bd2-1d8a-4212-b4a5-2f72cf4ba8f9",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Query Translator",
+                      "description": "Receives the `ProcessedQuery` object from the Query Handler. It translates this query into a format suitable for the specific external knowledge source (e.g., constructing a vector embedding, formatting a structured API request). The output is a `TranslatedQuery` object, encapsulating the query in the required format.",
+                      "id": "ec2216f2-fcc7-4c71-8fc9-56ed3fdfd38c",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Backend Interface",
+                      "description": "Receives the `TranslatedQuery` object. It handles the actual communication with the external knowledge source (managing API keys, authentication, request formatting, sending the query). It receives the raw result set from the external source. The output is a `RawResultSet` object, containing the raw, unprocessed results.",
+                      "id": "d9efb7d5-d91e-4fff-b4a1-d74520cc2f4e",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Result Formatter",
+                  "description": "Receives the raw result set from the Knowledge Source Connector; parses the raw results, extracts relevant information (passage text, metadata); transforms the extracted information into a list of `dspy.Prediction` objects, each representing a retrieved passage with metadata; outputs the list of `dspy.Prediction` objects; next \u2192 Response Aggregator (Sibling)",
+                  "id": "c1c13551-641a-4629-9aca-d386ba92cf32",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Result Parser",
+                      "description": "Receives the raw result set from the Knowledge Source Connector (sibling), which can be in various formats (e.g., JSON, XML). It parses this raw data to extract the core passage text and associated metadata (like source URL, score). The output is a set of intermediate data structures holding the extracted text and metadata. This component handles the initial variability of the input format.",
+                      "id": "5c039bff-1b85-4594-a8e4-f2708819e3e8",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Prediction Constructor",
+                      "description": "Receives the extracted passage text and metadata from the Result Parser. It constructs `dspy.Prediction` objects, populating them with the passage text and mapping the extracted metadata to the appropriate fields within the `dspy.Prediction` structure. The output is a list of these standardized `dspy.Prediction` objects. This component ensures the output adheres to the DSPy primitive format.",
+                      "id": "a0a6165b-1666-4225-b3ad-3eb69f2eac0f",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Response Aggregator",
+              "description": "Receives the list of `dspy.Prediction` objects from the Retriever Module; aggregates and formats the retrieved passages into a single `dspy.Prediction` object or a list of such objects; outputs the formatted retrieved passages.",
+              "id": "7d648f70-8f43-46a3-9102-e5ac9dc36ee1",
+              "metadata": {},
+              "children": [
+                {
+                  "title": "Result Collector",
+                  "description": "Receives the initial list of `dspy.Prediction` objects from the Retriever Module, where each object contains a retrieved passage and associated metadata (e.g., scores, document IDs). It iterates through this list, extracting the relevant passage text and metadata from each `dspy.Prediction` object. The output is an intermediate list of dictionaries, where each dictionary represents a retrieved passage and its associated metadata. This component primarily handles the input phase of the aggregator.",
+                  "id": "62230172-b8bb-4041-882e-1e1b52c27f3c",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Prediction Extractor",
+                      "description": "This sub-component receives the initial list of `dspy.Prediction` objects from the Retriever Module. The input data is a Python list of `dspy.Prediction` objects, each encapsulating a retrieved passage and associated metadata (scores, IDs). It iterates through this list, accessing the passage text and passing each `dspy.Prediction` object to the Metadata Parser. It outputs a series of individual `dspy.Prediction` objects.",
+                      "id": "41e0fb2b-39d2-46a9-b55f-a4f702254724",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Metadata Parser",
+                      "description": "This sub-component receives individual `dspy.Prediction` objects from the Prediction Extractor. Its role is to extract specific metadata fields (e.g., retrieval scores, document IDs) from the input `dspy.Prediction` object. It transforms the `dspy.Prediction` object into a Python dictionary, with keys representing metadata field names and values being the extracted data. It outputs a Python dictionary representing the extracted metadata for a single passage.",
+                      "id": "9ae82a3c-f6b2-4c76-b871-cd1bc1308d6c",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "title": "Aggregation & Formatting Logic",
+                  "description": "Takes the intermediate list of dictionaries from the Result Collector. It applies a defined aggregation strategy (e.g., concatenating passages with separators, selecting top N based on scores) to combine the passage texts into a single string or select a subset of passages. It then formats the aggregated passage text (or the list of selected passages) into a `dspy.Prediction` object or a list of `dspy.Prediction` objects, ensuring the output adheres to the expected structure for downstream modules. This component handles the core processing and output formatting phase.",
+                  "id": "5d08654c-5c28-42a8-acd7-46a8501657e4",
+                  "metadata": {},
+                  "children": [
+                    {
+                      "title": "Aggregation Strategy Handler",
+                      "description": "Receives an intermediate list of dictionaries or text passages from the Result Collector sibling, containing passage text and associated metadata (e.g., scores, source information). It applies a pre-defined aggregation strategy (like concatenation with separators, selecting top N passages based on scores, weighted averaging, or summarization) to combine or select from the individual passages. This component implements the core logic for consolidating the retrieved information. Outputs a single aggregated text string or a list of selected text passages.",
+                      "id": "9a07b9e6-e80a-4f96-8f89-d1ac44bdd1b7",
+                      "metadata": {},
+                      "children": []
+                    },
+                    {
+                      "title": "Data Formatting Engine",
+                      "description": "Receives the aggregated text string or list of selected passages from the Aggregation Strategy Handler. It uses the `dspy.Signature` associated with the current module to map the aggregated text to the appropriate output field(s). It then creates and populates a `dspy.Prediction` object (or a list of such objects), ensuring the output adheres to the expected structure and data types defined by the signature. This component ensures the output conforms to DSPy's standard prediction format. Outputs a `dspy.Prediction` object or a list of `dspy.Prediction` objects.",
+                      "id": "5a45ad3f-8f82-4edf-b5aa-e7275cb4b902",
+                      "metadata": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

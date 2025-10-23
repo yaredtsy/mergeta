@@ -1,0 +1,135 @@
+@import "tailwindcss";
+@tailwind utilities;
+
+
+/* Remove old @import "tailwindcss"; and @import "tw-animate-css"; if they are not v4 compatible or handled differently */
+/* Assuming tw-animate-css might need to be re-evaluated for v4 compatibility or imported differently */
+/* For now, I will comment them out. You can decide if/how to re-integrate them. */
+/* @import "tailwindcss"; */
+/* @import "tw-animate-css"; */
+
+/* Custom Typography for ReactMarkdown components */
+/* Apply these styles within elements having the .prose class */
+
+.prose h1,
+.prose-sm h1 {
+  font-size: 2.25em;
+  /* Example: Larger size for h1 */
+  font-weight: 700;
+  color: #1a202c;
+  /* Darker gray */
+  margin-bottom: 0.75em;
+}
+
+.prose h2,
+.prose-sm h2 {
+  font-size: 1.875em;
+  font-weight: 700;
+  color: #2d3748;
+  /* Slightly lighter gray */
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+}
+
+.prose h3,
+.prose-sm h3 {
+  font-size: 1.5em;
+  font-weight: 600;
+  color: #2d3748;
+  margin-top: 1.25em;
+  margin-bottom: 0.4em;
+}
+
+.prose p,
+.prose-sm p {
+  font-size: 1em;
+  line-height: 1.65;
+  color: #4a5568;
+  /* Medium gray for paragraph text */
+  margin-bottom: 1.25em;
+}
+
+.prose ul,
+.prose-sm ul,
+.prose ol,
+.prose-sm ol {
+  margin-left: 1.5em;
+  /* Indent lists */
+  margin-bottom: 1.25em;
+  padding-left: 0.5em;
+}
+
+.prose ul li,
+.prose-sm ul li {
+  list-style-type: disc;
+  margin-bottom: 0.5em;
+}
+
+.prose ol li,
+.prose-sm ol li {
+  list-style-type: decimal;
+  margin-bottom: 0.5em;
+}
+
+.prose li>p,
+.prose-sm li>p {
+  margin-bottom: 0.25em;
+  /* Reduce margin for paragraphs inside list items */
+}
+
+.prose a,
+.prose-sm a {
+  color: #2b6cb0;
+  /* Blue for links */
+  text-decoration: underline;
+}
+
+.prose a:hover,
+.prose-sm a:hover {
+  color: #2c5282;
+  /* Darker blue on hover */
+}
+
+.prose code,
+.prose-sm code {
+  background-color: #edf2f7;
+  /* Light gray background for code */
+  padding: 0.2em 0.4em;
+  border-radius: 0.25em;
+  font-size: 0.9em;
+  font-family: Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.prose pre,
+.prose-sm pre {
+  background-color: #2d3748;
+  /* Dark background for code blocks */
+  color: #e2e8f0;
+  /* Light text color for code blocks */
+  padding: 1em;
+  border-radius: 0.375em;
+  overflow-x: auto;
+  margin-bottom: 1.5em;
+}
+
+.prose pre code,
+.prose-sm pre code {
+  background-color: transparent;
+  /* No background for code inside pre */
+  padding: 0;
+  font-size: 1em;
+  /* Reset font size for code inside pre if needed */
+}
+
+.prose blockquote,
+.prose-sm blockquote {
+  border-left: 4px solid #cbd5e0;
+  /* Gray border for blockquotes */
+  padding-left: 1em;
+  margin-left: 0;
+  margin-right: 0;
+  margin-bottom: 1.5em;
+  color: #718096;
+  /* Muted text color for blockquotes */
+  font-style: italic;
+}
