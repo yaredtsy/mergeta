@@ -1,7 +1,7 @@
 import "./App.css";
 import { useState } from "react";
 import type { NodeData, ContextData } from "./lib/types";
-import { FileUploader } from "./components/file-uploader";
+import { PresetLoader } from "./components/preset-loader";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -35,12 +35,12 @@ function App() {
   return (
     <main className="flex flex-col h-screen overflow-hidden">
       <header className="bg-slate-800 text-white p-4 flex-shrink-0">
-        <h1 className="text-2xl font-bold">Mergeta Explorer</h1>
+        <h1 className="text-2xl font-bold">Mergeta</h1>
       </header>
 
       {!mindMapData ? (
         <div className="flex-1 p-6 overflow-auto">
-          <FileUploader
+          <PresetLoader
             onStructureFileUpload={handleStructureFileUpload}
             onContextFileUpload={handleContextFileUpload}
           />
