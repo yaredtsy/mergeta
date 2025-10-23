@@ -21,7 +21,7 @@ export function FileUploader({
   const [contextData, setContextData] = useState<ContextData | null>(null);
   const [structureError, setStructureError] = useState<string | null>(null);
   const [contextError, setContextError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("combined");
+
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -360,7 +360,7 @@ export function FileUploader({
       <div className="bg-white p-6 rounded-lg border shadow-sm">
         <Tabs
           defaultValue="combined"
-          onValueChange={(value) => setActiveTab(value)}
+          // onValueChange={(value) => setActiveTab(value)}
         >
           <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="combined">Upload Both Files</TabsTrigger>
