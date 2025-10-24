@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { NodeData, ContextData } from "@/lib/types";
 
 interface PresetLoaderProps {
@@ -90,6 +90,20 @@ export function PresetLoader({
       setLoadingKey(null);
     }
   };
+
+  // Auto-load via query param: ?preset=light-rag | dspy
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const presetKey = sp.get("preset") as PresetKey | null;
+      if (presetKey && (presetKey === "light-rag" || presetKey === "dspy")) {
+        // Fire and forget; internal state handles loading state and errors
+        void loadPreset(presetKey);
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+  }, []);
 
   return (
     <div className="max-w-3xl mx-auto">
